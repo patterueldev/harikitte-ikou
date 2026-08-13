@@ -1,0 +1,39 @@
+{
+  "name": "harikitte-ikou",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Plays Kitasan Black's \"Harikitte Ikou!\" call at unpredictable intervals, everywhere.",
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter @harikitte/core build && pnpm --filter web build",
+    "test": "pnpm --filter @harikitte/core test",
+    "build:audio": "node scripts/build-audio.mjs",
+    "build:icons": "node scripts/build-icons.mjs",
+    "tauri": "pnpm --filter web build && tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "pnpm --filter web build && tauri build",
+    "cap:sync": "pnpm --filter web build && cap sync",
+    "cap:android": "pnpm cap:sync && cap run android",
+    "cap:ios": "pnpm cap:sync && cap run ios"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.4.4",
+    "@tauri-apps/cli": "^2.9.0",
+    "typescript": "^5.7.3"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.8",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.8",
+    "@capacitor/ios": "^7.6.8",
+    "@capacitor/local-notifications": "^7.0.7",
+    "@capacitor/preferences": "^7.0.4"
+  }
+}

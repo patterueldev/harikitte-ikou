@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+
+# Prebuilt-binary postinstall scripts these tools need to actually run
+# (esbuild copies its platform binary into place; the others do similar).
+onlyBuiltDependencies:
+  - esbuild
+  - sharp

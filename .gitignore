@@ -23,6 +23,14 @@ apps/web/src/assets/harikitte.mp3
 ios/App/App/harikitte.wav
 android/app/src/main/res/raw/harikitte.wav
 
+# generated icon variants (rebuilt by scripts/build-icons.mjs) — same deal:
+# these are derivatives of assets/source/icon.jpg, not original artwork
+apps/web/public/favicon-16.png
+apps/web/public/favicon-32.png
+apps/web/public/icon-192.png
+apps/web/public/icon-512.png
+src-tauri/icons/*
+
 # personal scratch/staging area — never intended for the repo
 /scratch/
 

@@ -19,7 +19,7 @@ export default defineConfig({
       // directly in the JS bundle (see src/assets/harikitte.mp3 usage in
       // useHarikitte.ts), so it's already covered by the default JS
       // precache pattern below with no separate entry needed.
-      includeAssets: ["favicon.svg"],
+      includeAssets: ["favicon-32.png", "favicon-16.png"],
       manifest: {
         name: "Harikitte Ikou",
         short_name: "Harikitte",

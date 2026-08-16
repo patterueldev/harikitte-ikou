@@ -1,8 +1,15 @@
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
-    Manager, WindowEvent,
+    ActivationPolicy, Manager, WindowEvent,
 };
+
+// NSUbiquitousKeyValueStore is a macOS/iOS-only Foundation API — no
+// equivalent exists to gate this behind on Windows, so the whole module
+// (and its objc2-foundation dependency, see Cargo.toml's
+// target.'cfg(target_os = "macos")' section) is macOS-only.
+#[cfg(target_os = "macos")]
+mod icloud_sync;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -11,7 +18,27 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
+        .invoke_handler({
+            #[cfg(target_os = "macos")]
+            {
+                tauri::generate_handler![icloud_sync::icloud_get, icloud_sync::icloud_set]
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                tauri::generate_handler![]
+            }
+        })
         .setup(|app| {
+            // Menu-bar-only on macOS: no Dock icon at all, just the tray.
+            // ActivationPolicy::Accessory hides the Dock icon but also
+            // breaks window.show() while it's active (a known Tauri/AppKit
+            // quirk — Accessory apps don't get focus-raising for free), so
+            // this has to be toggled back to Regular any time the window is
+            // actually shown, and back to Accessory whenever it's hidden.
+            // See the tray toggle handler and CloseRequested handler below.
+            #[cfg(target_os = "macos")]
+            let _ = app.set_activation_policy(ActivationPolicy::Accessory);
+
             // Tray menu: toggle the window, or quit for real.
             let toggle_item = MenuItem::with_id(app, "toggle", "Show / Hide", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
@@ -26,7 +53,11 @@ pub fn run() {
                             let visible = window.is_visible().unwrap_or(false);
                             if visible {
                                 let _ = window.hide();
+                                #[cfg(target_os = "macos")]
+                                let _ = app.set_activation_policy(ActivationPolicy::Accessory);
                             } else {
+                                #[cfg(target_os = "macos")]
+                                let _ = app.set_activation_policy(ActivationPolicy::Regular);
                                 let _ = window.show();
                                 let _ = window.set_focus();
                             }
@@ -43,10 +74,13 @@ pub fn run() {
             // the process.
             if let Some(window) = app.get_webview_window("main") {
                 let window_clone = window.clone();
+                let app_handle = app.handle().clone();
                 window.on_window_event(move |event| {
                     if let WindowEvent::CloseRequested { api, .. } = event {
                         api.prevent_close();
                         let _ = window_clone.hide();
+                        #[cfg(target_os = "macos")]
+                        let _ = app_handle.set_activation_policy(ActivationPolicy::Accessory);
                     }
                 });
             }

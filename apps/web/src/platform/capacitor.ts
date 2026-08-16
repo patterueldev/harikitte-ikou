@@ -1,6 +1,18 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import type { PlatformAdapter } from "./types.js";
+
+/**
+ * Bridges to a hand-written native plugin (no npm package — see
+ * native/ios/ICloudSyncPlugin.swift) wrapping NSUbiquitousKeyValueStore.
+ * iOS only; on Android there's nothing registered under this name, so
+ * `cloudSettingsSync` below is simply omitted rather than left to fail.
+ */
+interface ICloudSyncPlugin {
+  get(): Promise<{ value?: string }>;
+  set(options: { value: string }): Promise<void>;
+}
+const ICloudSync = registerPlugin<ICloudSyncPlugin>("ICloudSync");
 
 /**
  * Default mobile background mode: pre-schedule a queue of local
@@ -21,7 +33,12 @@ import type { PlatformAdapter } from "./types.js";
  *   alarms at roughly one per 9 minutes per app.
  */
 
-const CHANNEL_ID = "harikitte";
+// v2: bumped from "harikitte" because Android notification channels are
+// immutable once created — an earlier install created that channel before
+// res/raw/harikitte.wav existed, so it permanently locked in "no sound" for
+// any device that had already run the app. Changing the sound/importance in
+// code always requires bumping this id, never just editing createChannel().
+const CHANNEL_ID = "harikitte_v2";
 const NOTIFICATION_ID_BASE = 1000;
 /** Stay comfortably under iOS's ~64 pending-notification ceiling. */
 export const MAX_QUEUE_LENGTH = 48;
@@ -85,4 +102,14 @@ export const capacitorAdapter: PlatformAdapter = {
       });
     }
   },
+
+  cloudSettingsSync:
+    Capacitor.getPlatform() === "ios"
+      ? {
+          get: async () => (await ICloudSync.get()).value,
+          set: async (value: string) => {
+            await ICloudSync.set({ value });
+          },
+        }
+      : undefined,
 };

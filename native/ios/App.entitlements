@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Reference copy — the real entitlements file Xcode needs at
+  ios/App/App/App.entitlements isn't trackable (ios/ is gitignored, and
+  Xcode auto-generates/updates this when you toggle the iCloud capability
+  in Signing & Capabilities rather than expecting a hand-authored file).
+
+  Use this as the expected shape to check against, not something to copy
+  in verbatim: enable iCloud → Key-value storage in Xcode for the App
+  target and let it write the real file, then confirm it matches this.
+-->
+<plist version="1.0">
+<dict>
+    <key>com.apple.developer.ubiquity-kvstore-identifier</key>
+    <string>$(TeamIdentifierPrefix)com.pat.harikitteikou</string>
+</dict>
+</plist>

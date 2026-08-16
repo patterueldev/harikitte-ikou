@@ -46,7 +46,7 @@ export function useHarikitte() {
     let cancelled = false;
     (async () => {
       const adapter = await getPlatformAdapter();
-      const storage = getSettingsStorage(adapter.id);
+      const storage = getSettingsStorage(adapter);
       const stored = await storage.load();
       if (cancelled) return;
       setPlatform(adapter);
@@ -71,11 +71,42 @@ export function useHarikitte() {
   // Persist settings whenever they change.
   useEffect(() => {
     if (!platform) return;
-    const storage = getSettingsStorage(platform.id);
+    const storage = getSettingsStorage(platform);
     storage.save(settings).catch(() => {
       // best-effort — losing a settings write isn't fatal
     });
   }, [platform, settings]);
+
+  // Pick up settings changed on another device (cloud-synced platforms
+  // only — a no-op elsewhere, since getSettingsStorage falls back to a
+  // plain local store when the adapter has no cloudSettingsSync) whenever
+  // this app returns to the foreground. Pull-based, not push/observer —
+  // fine for a settings screen nobody's staring at in real time. `enabled`
+  // is deliberately excluded from the merge: it's never trusted from
+  // storage (see the bootstrap effect above), it reflects this device's
+  // own actually-running state, not something to sync.
+  useEffect(() => {
+    if (!platform) return;
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      const storage = getSettingsStorage(platform);
+      storage
+        .load()
+        .then((stored) => {
+          if (!stored) return;
+          setSettings((s) => ({ ...mergeWithDefaults(stored), enabled: s.enabled }));
+        })
+        .catch(() => {
+          // best-effort — a missed refresh just means the next one catches up
+        });
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [platform]);
 
   // Keep live playback volume in sync without needing a restart.
   useEffect(() => {

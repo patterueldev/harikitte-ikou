@@ -41,4 +41,17 @@ export interface PlatformAdapter {
     disable(): Promise<void>;
     isEnabled(): Promise<boolean>;
   };
+
+  /**
+   * Optional cross-device settings sync (iCloud key-value store on iOS and
+   * macOS). Raw string in/out only — JSON encoding, envelope shape, and
+   * last-write-wins merge logic all live in storage.ts, not here or in the
+   * native bridges, so there's exactly one place that owns the format.
+   * Absent on platforms with no such channel (web, and Tauri/Capacitor
+   * before the native bridge is wired up).
+   */
+  cloudSettingsSync?: {
+    get(): Promise<string | undefined>;
+    set(value: string): Promise<void>;
+  };
 }

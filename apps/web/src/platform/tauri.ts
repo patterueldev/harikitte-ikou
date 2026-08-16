@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import type { PlatformAdapter } from "./types.js";
 
@@ -35,5 +36,15 @@ export const tauriAdapter: PlatformAdapter = {
       await disable();
     },
     isEnabled,
+  },
+
+  // Backed by src-tauri/src/icloud_sync.rs (macOS-only Rust commands,
+  // registered via invoke_handler — not compiled at all on Windows). No
+  // platform check needed here: on Windows the invoke() calls simply
+  // reject, which storage.ts's withCloudSync already treats as "cloud
+  // unavailable right now" rather than an error worth surfacing.
+  cloudSettingsSync: {
+    get: () => invoke<string | null>("icloud_get").then((v) => v ?? undefined),
+    set: (value: string) => invoke("icloud_set", { value }),
   },
 };
